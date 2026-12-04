@@ -17,16 +17,21 @@
 \usepackage{array}
 \usepackage{tabularx}
 \usepackage{cite}
+\usepackage{placeins}
+\raggedbottom
+\emergencystretch=1.5em
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
 
 \definecolor{notegray}{RGB}{90,90,90}
 \newcommand{\isian}[1]{\textcolor{notegray}{\textit{[Isi: #1]}}}
-\newcommand{\projecttitle}{Judul Final Project Pengolahan Citra Digital dan Visi Komputer}
+\newcommand{\projecttitle}{Klasifikasi Kesegaran Daun Tanaman Kampus Universitas Brawijaya Berbasis Integrasi Pengolahan Citra Digital, Classical Machine Learning, dan Deep Learning}
 
 \title{\bfseries \projecttitle}
 \author{
-Nama Mahasiswa 1$^{1}$, Nama Mahasiswa 2$^{1}$, Nama Mahasiswa 3$^{1}$\\[-1mm]
-\small $^{1}$Program Studi ..., Fakultas Ilmu Komputer, Universitas Brawijaya\\
-\small Email: mahasiswa1@student.ub.ac.id, mahasiswa2@student.ub.ac.id, mahasiswa3@student.ub.ac.id
+Nadhif Rif'at Rasendriya$^{1}$, Nadhif Adita Fernanda$^{1}$, Muzhaffar Ammar$^{1}$\\[-1mm]
+\small $^{1}$Program Studi Teknik Informatika, Fakultas Ilmu Komputer, Universitas Brawijaya\\
+\small Email: nadhifrifat@student.ub.ac.id, nadhifadita@student.ub.ac.id, muza\_ammar165@student.ub.ac.id
 }
 \date{}
 
@@ -34,153 +39,395 @@ Nama Mahasiswa 1$^{1}$, Nama Mahasiswa 2$^{1}$, Nama Mahasiswa 3$^{1}$\\[-1mm]
 \maketitle
 
 \begin{abstract}
-\isian{150--250 kata. Jelaskan masalah nyata di lingkungan Universitas Brawijaya, data primer yang dikumpulkan, tahapan PCD utama, metode Machine Learning, metode Deep Learning/Computer Vision, skenario perbandingan, metrik evaluasi, hasil utama, dan kesimpulan. Jangan menulis sitasi di abstrak.}
+Pemantauan kondisi fisiologis tanaman di ruang terbuka hijau kampus Universitas Brawijaya masih mengandalkan pengamatan visual manual yang subjektif dan sulit diskalakan. Penelitian ini mengembangkan sistem klasifikasi tingkat kesegaran daun kampus ke dalam tiga kelas (Sehat, Menguning, Kering) menggunakan dataset primer sebanyak 127 citra asli (41 Sehat, 51 Menguning, 35 Kering) yang diakuisisi mandiri di lingkungan Fakultas Ilmu Komputer Universitas Brawijaya pada dua sesi pencahayaan berbeda, lalu diperluas menjadi 619 citra melalui augmentasi geometri aman warna dengan partisi 5-Fold Anti-Leakage berbasis \texttt{parent\_id} dan uji lintas sesi Leave-One-Session-Out (LOSO). Pipeline Pengolahan Citra Digital (PCD v2) terdiri atas penyeragaman resolusi 800 piksel, Gamma Adaptif kanal $L^*$ menuju target 0,716, Bilateral Filter, CLAHE 2,0 kanal $L^*$, segmentasi Dual Otsu ($b^*$ digabung $S$) disertai morfologi dan Largest Connected Component, serta ekstraksi ROI \textit{letterbox} $224\times224$ piksel. Validasi segmentasi pada 21 poligon manual mencapai Mean IoU 0,9628 dan Dice 0,9806. Evaluasi membandingkan PCD + 28 fitur \textit{handcrafted} + Machine Learning (Random Forest, SVM RBF, KNN), Raw Image + MobileNetV2, PCD + MobileNetV2 dengan Grad-CAM, serta deteksi objek SSD MobileNetV3-Large dan YOLOv8n. Pada 5-Fold tidak terdapat perbedaan signifikan antarmodel (McNemar terkoreksi Holm $p \ge 0{,}191$), tetapi pada LOSO Random Forest Tuned unggul tangguh (100,0\% S1$\rightarrow$S2; 83,68\% S2$\rightarrow$S1; 5-Fold Macro-F1 92,70\%) sementara MobileNetV2 tanpa masking runtuh hingga 17,83\%. YOLOv8n C2 tanpa augmentasi HSV meraih mAP@50-95 89,1\% pada 78,4 FPS. Integrasi konsensus multi-model dengan Quality Control segmentasi mencapai akurasi 9/9 (100,0\%; CI 95\% Wilson 70--100\%) pada uji lapangan eksternal Sesi 3.
 \end{abstract}
 
-\noindent\textbf{Keywords:} \isian{3--5 kata kunci, misalnya image processing, computer vision, machine learning, deep learning, primary dataset.}
+\noindent\textbf{Keywords:} pengolahan citra digital, visi komputer, klasifikasi kesegaran daun, machine learning, deep learning, dataset primer.
 
 \section{Pendahuluan}
-\isian{Jelaskan latar belakang masalah dan manfaatnya. Masalah harus relevan dengan objek/kondisi yang dapat diamati di lingkungan UB. Jelaskan mengapa pendekatan pengolahan citra dan visi komputer diperlukan.}
+Ruang terbuka hijau dan vegetasi di lingkungan Universitas Brawijaya (UB) berperan penting dalam menjaga kualitas mikroklimat, estetika kawasan, serta kenyamanan aktivitas akademik. Pemantauan kesehatan tanaman, khususnya deteksi dini kondisi daun yang mengalami klorosis (menguning) hingga nekrosis (kering), secara konvensional masih dilakukan melalui inspeksi visual manual. Pendekatan manual memiliki keterbatasan berupa inkonsistensi penilaian antarpengamat, tingginya kebutuhan waktu untuk cakupan area yang luas, serta kesulitan mendokumentasikan degradasi fisiologis daun secara terukur. Oleh karena itu, diperlukan pendekatan otomatisasi berbasis Pengolahan Citra Digital (PCD) dan Visi Komputer (\textit{Computer Vision}) yang mampu mengekstrak karakteristik visual daun secara objektif dari citra kamera ponsel standar.
 
-\isian{Tuliskan ringkasan penelitian/metode terkait dari referensi ilmiah yang relevan. Tunjukkan celah atau alasan project ini tetap perlu dilakukan. Hindari sekadar daftar penelitian.}
+Secara teoritis, kondisi kesegaran daun tercermin kuat pada perubahan pigmen warna (transisi klorofil hijau menuju karotenoid kuning dan jaringan cokelat nekrotik) serta perubahan struktur tekstur permukaan dari permukaan licin pada daun sehat menuju kerutan dan bercak kasar pada daun kering~\cite{gonzalez2018}. Dalam literatur visi komputer pertanian, pendekatan klasifikasi citra daun umumnya terbagi ke dalam dua aliran utama: ekstraksi fitur manual (\textit{handcrafted features}) seperti statistik warna HSV/CIE-LAB, Gray-Level Co-occurrence Matrix (GLCM), dan Local Binary Pattern (LBP) yang dipasangkan dengan algoritma Machine Learning klasik seperti Random Forest, SVM, dan KNN~\cite{haralick1973,ojala2002,breiman2001}, serta pendekatan Deep Learning berbasis Convolutional Neural Network (CNN) ringan seperti MobileNetV2 dan detektor satu tahap seperti YOLOv8~\cite{sandler2018,ultralytics2023,alzubaidi2021}. Studi mutakhir juga menunjukkan potensi sinergi fitur handcrafted dan representasi deep learning untuk meningkatkan ketahanan diagnosis daun~\cite{bouni2024,das2025}. Namun, banyak studi terdahulu mengandalkan dataset publik yang dikumpulkan dalam kondisi laboratorium seragam sehingga belum menguji ketahanan model terhadap pergeseran pencahayaan antarsesi pemotretan nyata, sekaligus jarang memvalidasi apakah akurasi tinggi pada CNN berasal dari fitur biologis daun atau sekadar memanfaatkan jalan pintas (\textit{shortcut learning}) dari latar belakang citra.
 
-\isian{Paragraf terakhir harus memuat tujuan dan kontribusi project. Contoh kontribusi: (1) dataset primer yang diambil sendiri di lingkungan UB; (2) pipeline PCD; (3) perbandingan PCD+ML, Raw+DL, dan PCD+DL; (4) evaluasi kuantitatif dan analisis error.}
+Berdasarkan celah permasalahan tersebut, proyek ini bertujuan membangun dan mengevaluasi secara komprehensif sistem klasifikasi kesegaran daun tanaman kampus Universitas Brawijaya yang terintegrasi dari tahap akuisisi data primer hingga prototipe berjalan. Kontribusi utama proyek ini mencakup empat hal: (1) pembangunan dataset primer daun kampus Universitas Brawijaya lintas sesi pencahayaan dengan protokol pemotretan terstandar, audit reliabilitas pelabelan, uji bias latar belakang, dan partisi bebas kebocoran data; (2) perancangan dan validasi kuantitatif pipeline PCD v2 berbasis Gamma Adaptif kanal $L^*$ dan segmentasi Dual Otsu ($b^* + S$) terhadap mask \textit{ground-truth} manual; (3) perbandingan sistematis lintas paradigma antara PCD + Machine Learning klasik, Raw Image + Deep Learning, PCD + Deep Learning (termasuk visualisasi Grad-CAM), serta eksplorasi Object Detection pada validasi 5-Fold, uji lintas sesi LOSO, dan pengujian statistika inferensial; serta (4) analisis kegagalan (\textit{error analysis}), audit irisan galat antarmodel, dan integrasi seluruh modul ke dalam prototipe demo multi-model yang dilengkapi Quality Control segmentasi otomatis serta uji lapangan eksternal Sesi 3.
 
 \section{Data Primer dan Akuisisi Data}
 \subsection{Objek dan Lokasi Akuisisi}
-\isian{Jelaskan objek, kelas/target, lokasi pengambilan data di dalam lingkungan Universitas Brawijaya, waktu/kondisi pengambilan, dan alasan objek dipilih. Data wajib primer dan dikumpulkan sendiri. Hindari objek sensitif/identitas personal sebagai target utama.}
+Objek penelitian adalah helai daun tanaman lanskap kampus (satu spesies tanaman lanskap di kawasan FILKOM UB sebagai studi \textit{proof-of-concept} terkendali) yang dikelompokkan ke dalam tiga kelas kondisi fisiologis yang dapat diamati secara visual:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Sehat:} Helai daun didominasi warna hijau segar (kandungan klorofil utuh), tekstur permukaan relatif halus dan lentur, serta bebas dari bercak pengeringan masif.
+    \item \textbf{Menguning:} Helai daun mengalami gejala klorosis dengan warna dominan kuning merata atau hijau kekuningan, namun jaringan helai masih relatif utuh, datar, dan belum rapuh.
+    \item \textbf{Kering:} Helai daun mengalami nekrosis lanjut dengan warna cokelat muda, cokelat tua, hingga keabu-abuan, disertai tekstur permukaan kasar, kaku, melengkung, atau berbercak kering.
+\end{itemize}
+
+Pemilihan objek daun tanaman kampus didasarkan pada ketersediaannya yang melimpah di ruang terbuka hijau Universitas Brawijaya, relevansinya terhadap pemantauan kesehatan vegetasi, risiko akuisisi yang rendah, serta bebas dari unsur identitas personal maupun data sensitif. Seluruh citra dikumpulkan secara mandiri oleh ketiga anggota kelompok (Nadhif Rif'at 48 foto, Nadhif Adita 46 foto, Muzhaffar Ammar 33 foto) di area taman depan Gedung GKM dan sekitar Fakultas Ilmu Komputer (FILKOM), Universitas Brawijaya, Malang. Pengambilan data utama dilaksanakan dalam dua sesi terpisah pada hari dan kondisi pencahayaan alami berbeda selama bulan Oktober 2026: \textbf{Sesi 1} pada \textbf{22 Oktober 2026} (cuaca mendung, 3 ponsel berbeda, 85 citra asli) dan \textbf{Sesi 2} pada \textbf{28 Oktober 2026} (pagi cerah, 42 citra asli), sehingga total dataset utama berjumlah \textbf{127 citra kamera asli}. Selain itu, dilaksanakan pengambilan sampel eksternal terpisah pada \textbf{Sesi 3} pada \textbf{25 November 2026} sebanyak \textbf{9 citra daun baru} (3 Sehat, 3 Menguning, 3 Kering) di luar 127 data latih/validasi khusus untuk menguji generalisasi prototipe pada kondisi lapangan baru.
 
 \subsection{Prosedur Akuisisi}
-\isian{Jelaskan perangkat kamera, resolusi, jarak, sudut, pencahayaan, latar, jumlah data per kelas, serta variasi kondisi. Jelaskan bagaimana kelompok menjaga konsistensi sekaligus variasi dataset.}
+Untuk menjaga keseimbangan antara konsistensi latar belakang dan keragaman kondisi lapangan, akuisisi data mengikuti Standar Operasional Prosedur (SOP) berikut:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Perangkat dan Pengaturan Kamera:} Pemotretan menggunakan kamera smartphone standar milik ketiga anggota kelompok (format JPG/PNG resolusi tinggi, rasio 4:3 atau 1:1, resolusi tipikal $3000\times4000$ hingga $4000\times3000$ piksel) dengan mematikan lampu kilat (\textit{flash}) serta fitur AI Scene Optimizer atau filter penajam saturasi (\textit{vivid mode}) agar warna biologis daun tidak terdistorsi secara artifisial.
+    \item \textbf{Latar Belakang dan Pencahayaan:} Setiap helai daun diletakkan secara tunggal di tengah alas kertas HVS A4 putih polos pada permukaan datar guna meminimalkan gangguan latar kompleks (tanah atau rumput). Pemotretan dilakukan di area teduh terang (\textit{open shade}, seperti selasar gedung atau bawah kanopi) untuk menghindari bayangan keras (\textit{hard shadow}) dan pantulan silau matahari langsung.
+    \item \textbf{Sudut, Jarak, dan Variasi:} Kamera diposisikan tegak lurus 90 derajat (\textit{top-down}) pada jarak sekitar 25 hingga 35 cm sehingga helai daun menempati proporsi wajar di tengah bingkai. Variasi alami dipertahankan melalui perbedaan ukuran helai daun, orientasi peletakan acak (vertikal, horizontal, miring), perbedaan intensitas cahaya antarsesi (Sesi 1 mendung vs Sesi 2 pagi cerah), serta keberadaan sampel transisi antara kelas Menguning dan Kering.
+\end{itemize}
 
 \begin{table}[H]
 \centering
-\caption{Ringkasan dataset primer.}
+\caption{Ringkasan dataset primer daun kampus UB (asli, lintas sesi, pasca-augmentasi v2, dan uji Sesi 3).}
 \label{tab:dataset}
-\begin{tabular}{lrrr}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccccc}
 \toprule
-Kelas & Train & Validation & Test\\
+Kelas Daun & S1 Asli & S2 Asli & Asli ($N$) & Aug. & Master v2 & Uji/Fold & Uji S3\\
 \midrule
-Kelas A & -- & -- & --\\
-Kelas B & -- & -- & --\\
-Kelas C & -- & -- & --\\
+Sehat & 22 & 19 & 41 & 164 & 205 & $\sim$8 & 3\\
+Menguning & 40 & 11 & 51 & 153 & 204 & $\sim$10 & 3\\
+Kering & 23 & 12 & 35 & 175 & 210 & $\sim$7 & 3\\
+\midrule
+\textbf{Total} & \textbf{85} & \textbf{42} & \textbf{127} & \textbf{492} & \textbf{619} & \textbf{25--26} & \textbf{9}\\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
-\subsection{Pelabelan dan Pembagian Data}
-\isian{Jelaskan proses labeling dan pembagian train/validation/test. Pastikan tidak terjadi data leakage. Jika data berupa video, frame yang sangat berdekatan tidak boleh tersebar secara sembarang ke train dan test.}
+\subsection{Pelabelan, Audit Kualitas, dan Pembagian Data}
+Pelabelan kelas dilakukan secara langsung berdasarkan kondisi fisik daun saat akuisisi dan diverifikasi melalui audit silang antaranggota tim untuk memastikan tidak terdapat berkas korup, resolusi ekstrem, atau salah penempatan folder. Pada tahap audit reliabilitas label, 10 citra transisi kuning-emas berpermukaan datar yang semula berada pada kelas Kering dikoreksi ke kelas Menguning, menghasilkan tingkat kesepakatan antarpenilai sebesar 92,1\% dengan nilai \textbf{Cohen's Kappa $\kappa = 0{,}882$} (kategori \textit{almost perfect agreement}~\cite{landis1977}). Selain itu, dilakukan uji bias latar belakang (permutasi 500 kali) menggunakan potongan (\textit{patch}) pojok kertas berukuran $40\times40$ piksel pada Sesi 1; hasil menunjukkan patch latar kertas saja mampu memprediksi kelas daun sebesar 50,6\% dibanding baseline mayoritas 47,1\% ($p = 0{,}032$), membuktikan keberadaan sinyal shortcut latar belakang sehingga tahap segmentasi isolasi ROI wajib diterapkan.
+
+Setiap citra asli diberi pengenal unik berupa \texttt{parent\_id} (\texttt{LEAF\_001} hingga \texttt{LEAF\_127}) dan dicatat lengkap pada berkas \texttt{dataset\_master\_p2.csv}. Karena 127 citra asli diperluas menjadi 619 citra melalui augmentasi geometri (rotasi sudut, pencerminan horizontal/vertikal, serta variasi kecerahan ringan $\pm 8\%$ tanpa mengubah rona Hue maupun saturasi $S$), pembagian data acak biasa (\textit{random split}) berisiko besar menimbulkan kebocoran data (\textit{data leakage}). Untuk mencegah kebocoran tersebut, proyek ini menerapkan dua protokol partisi ketat:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Stratified 5-Fold Cross-Validation Anti-Leakage berbasis \texttt{parent\_id}:} Pembagian dilakukan menggunakan \texttt{StratifiedGroupKFold} dengan grup \texttt{parent\_id} sehingga seluruh turunan augmentasi dari satu helai daun selalu berada pada fold yang sama. Pada setiap fold uji $k$ ($k = 0$ hingga 4), himpunan uji dan himpunan validasi disaring 100\% murni citra kamera asli (\texttt{is\_augmented = 0}), sedangkan citra augmentasi hanya digunakan pada himpunan latih. Dengan demikian, evaluasi Out-of-Fold (OOF) mencakup seluruh 127 citra kamera asli secara objektif.
+    \item \textbf{Evaluasi Lintas Sesi Leave-One-Session-Out (LOSO):} Seluruh citra Sesi 1 digunakan untuk melatih model lalu diuji pada seluruh citra asli Sesi 2 (S1$\rightarrow$S2, $N = 42$), dan sebaliknya dilatih pada Sesi 2 lalu diuji pada citra asli Sesi 1 (S2$\rightarrow$S1, $N = 85$). Skema LOSO dirancang khusus untuk mendeteksi apakah model benar-benar mempelajari fitur fisiologis daun atau sekadar menghafal pencahayaan dan tekstur latar sesi pemotretan.
+\end{enumerate}
 
 \section{Metodologi}
 \subsection{Gambaran Umum Sistem}
-\isian{Tampilkan diagram pipeline lengkap: Data Primer UB $\rightarrow$ PCD $\rightarrow$ fitur/ROI $\rightarrow$ ML/DL $\rightarrow$ evaluasi $\rightarrow$ demo.}
+Sistem klasifikasi kesegaran daun dirancang sebagai satu pipeline terpadu (\textit{end-to-end}) di mana seluruh luaran tahap Pengolahan Citra Digital (Mahasiswa 1) dikonsumsi langsung oleh jalur Classical Machine Learning (Mahasiswa 2) maupun jalur Deep Learning dan Object Detection (Mahasiswa 3), sebelum disatukan ke dalam sistem prototipe interaktif (Gambar~\ref{fig:pipeline}). Alur sistem dimulai dari pembacaan citra mentah dataset primer UB (Sesi 1 dan Sesi 2 untuk pelatihan dan validasi, Sesi 3 untuk uji eksternal), dilanjutkan pipeline PCD v2, lalu bercabang ke jalur ekstraksi 28 fitur dengan ML klasik (Random Forest, SVM RBF, KNN) dan jalur Deep Learning (MobileNetV2 B/C1/C2 + Grad-CAM serta eksplorasi SSD MobileNetV3-Large dan YOLOv8n), dievaluasi secara kuantitatif dan inferensial, dan akhirnya disatukan pada prototipe demo multi-model dengan Quality Control segmentasi otomatis.
 
 \begin{figure}[H]
 \centering
-\fbox{\parbox[c][3.0cm][c]{0.92\columnwidth}{\centering Tempatkan diagram pipeline project di sini}}
-\caption{Pipeline keseluruhan sistem.}
+\includegraphics[width=\columnwidth]{figures/fig1_pipeline.png}
+\caption{Diagram alur sistem end-to-end: data primer UB, pipeline PCD v2, dua cabang pemodelan (ML klasik dan DL), evaluasi 5-Fold/LOSO, serta prototipe demo multi-model.}
 \label{fig:pipeline}
 \end{figure}
 
 \subsection{Pengolahan Citra Digital}
-\isian{Jelaskan tahapan PCD yang benar-benar digunakan dan alasan teknisnya, misalnya resize, RGB/HSV/LAB, grayscale, gamma, CLAHE, mean/Gaussian/median/bilateral, sharpening, DFT/FFT, restorasi, Canny, Otsu/adaptive threshold, morfologi, atau CCL. Jangan memasukkan metode hanya untuk memperbanyak tahapan.}
+Tahapan Pengolahan Citra Digital (Pipeline PCD v2) disusun secara selektif untuk menjawab tiga tantangan nyata pada citra primer kamera ponsel: variasi pencahayaan antarsesi, derau tekstur mikro dan serat kertas, serta isolasi objek daun dari latar belakang tanpa merusak informasi warna klorofil dan klorosis. Seluruh citra hasil disimpan dalam format PNG \textit{lossless} agar tidak terjadi artefak kompresi JPEG yang merusak statistik tekstur GLCM dan LBP. Enam tahapan inti PCD v2 adalah:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Penyeragaman Resolusi Proporsional (Resize):} Citra mentah diubah ukurannya secara proporsional sehingga sisi terpanjangnya tepat 800 piksel menggunakan interpolasi area (\texttt{INTER\_AREA}).
+    \item \textbf{Normalisasi Pencahayaan Gamma Adaptif pada Kanal $L^*$ CIE-LAB:} Untuk menyetarakan variasi terang-gelap antara Sesi 1 dan Sesi 2 tanpa menggeser rona warna, citra dikonversi ke ruang warna CIE-LAB dan koreksi gamma hanya diterapkan pada kanal luminansi $L^*$. Rata-rata luminansi ternormalisasi $m = \mathrm{mean}(L^*)/255$ (dibatasi $[0{,}05; 0{,}95]$) digunakan untuk menghitung faktor gamma adaptif menuju target median luminansi dataset $L_{\mathrm{target}} = 0{,}716$:
+    \begin{equation}
+    \begin{aligned}
+    s &= 255\left(\frac{r}{255}\right)^{\gamma}, \\
+    \gamma &= \mathrm{clip}\!\left(\frac{\ln L_{\mathrm{target}}}{\ln m},\, 0{,}80,\, 1{,}25\right)
+    \end{aligned}
+    \label{eq:gamma}
+    \end{equation}
+    di mana $r$ adalah intensitas masukan kanal $L^*$, $s$ adalah intensitas keluaran, dan $\gamma$ dibatasi aman pada $[0{,}80; 1{,}25]$ agar citra terang tidak mengalami \textit{overexposure} dan citra redup tidak memunculkan derau berlebih.
+    \item \textbf{Reduksi Derau Edge-Preserving dengan Bilateral Filter:} Bilateral Filter ($d = 9$, $\sigma_{\mathrm{color}} = 75$, $\sigma_{\mathrm{space}} = 75$) menghaluskan derau sensor dan serat halus kertas putih sembari mempertahankan ketajaman tepi helai daun~\cite{tomasi1998}.
+    \item \textbf{Peningkatan Kontras Lokal CLAHE pada Kanal $L^*$:} CLAHE (\texttt{clipLimit = 2.0}, \texttt{tileGridSize = 8x8}) diterapkan eksklusif pada kanal $L^*$~\cite{zuiderveld1994} untuk memperjelas detail tulang daun, kerutan, dan bercak nekrosis tanpa mengubah kromatisitas $a^*$ dan $b^*$. Output tahap ini disimpan sebagai Skenario C1 (PCD tanpa masking).
+    \item \textbf{Segmentasi Daun Otomatis Dual Otsu ($b^* + S$), Morfologi, dan LCC:} Memanfaatkan fakta bahwa kertas putih memiliki nilai kromatisitas $b^*$ dan saturasi HSV $S$ yang rendah~\cite{giuliani2022}, pengambangan otomatis Otsu~\cite{otsu1979} dihitung terpisah pada kanal $b^*$ ($M_b$) dan kanal $S$ ($M_S$), lalu digabungkan:
+    \begin{equation}
+    M_{\mathrm{raw}} = M_b \lor M_S
+    \label{eq:dual_otsu}
+    \end{equation}
+    Mask mentah dibersihkan dengan operasi morfologi Opening (1 iterasi) dan Closing (2 iterasi) menggunakan elemen penstruktur elips $7\times7$, lalu Largest Connected Component (8-connectivity) mempertahankan komponen utama daun.
+    \item \textbf{Pemotongan ROI Letterbox $224\times224$ dan Augmentasi Aman Warna:} Bounding box diperluas dengan padding 8\% pada kanvas persegi hitam (\textit{letterbox}) sebelum diubah ukurannya menjadi $224\times224$ piksel dan di-masking ulang (\texttt{C2\_pcd\_masked}). Augmentasi geometri pra-crop diterapkan untuk menyeimbangkan distribusi 3 kelas menjadi 619 citra (205 Sehat, 204 Menguning, 210 Kering) tanpa distorsi rona maupun saturasi.
+\end{enumerate}
 
-Contoh formulasi yang dapat digunakan bila relevan:
-\begin{equation}
- s = 255\left(\frac{r}{255}\right)^{\gamma},
- \label{eq:gamma}
-\end{equation}
-\isian{Definisikan seluruh simbol pada persamaan dan jelaskan pengaruh parameter $\gamma$. Ganti/tambah persamaan sesuai metode yang digunakan.}
+Untuk memastikan pemilihan metode segmentasi bersifat objektif, dilakukan eksperimen \textbf{Validasi Kuantitatif Segmentasi (E7)} terhadap 21 poligon \textit{ground-truth} manual (7 sampel per kelas lintas Sesi 1 dan Sesi 2, dianotasi melalui Roboflow) membandingkan Dual Otsu ($b^*+S$) terhadap K-Means Clustering ($a^*, b^*$), GrabCut (inisialisasi 5\% tepi), dan Otsu tunggal kanal $a^*$ menggunakan metrik IoU dan Dice Similarity Coefficient (DSC).
 
 \subsection{Ekstraksi Fitur dan Machine Learning}
-\isian{Jelaskan fitur handcrafted yang digunakan, misalnya histogram warna, GLCM, LBP, HOG, Hu Moments, contour/shape, SIFT/ORB, dan lain-lain. Jelaskan minimal dua metode ML klasik yang dibandingkan, misalnya SVM, Random Forest, atau KNN. Sertakan parameter penting.}
+Sebanyak \textbf{28 fitur handcrafted} diekstraksi secara eksklusif dari piksel objek daun (\texttt{mask > 0} pada citra \texttt{C2\_pcd\_masked}, serta sebagai pembanding pada citra mentah \texttt{A0\_raw}):
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{12 Fitur Statistik Warna (HSV dan CIE-LAB):} Nilai rata-rata ($\mu_c$) dan simpangan baku ($\sigma_c$) pada 6 kanal warna ($H, S, V, L^*, a^*, b^*$) dihitung hanya pada himpunan piksel daun $\Omega$.
+    \item \textbf{6 Fitur Tekstur Spasial GLCM Bebas Latar:} Matriks GLCM dihitung pada jarak $d \in \{1, 2\}$ dan 4 arah $\theta \in \{0^\circ, 45^\circ, 90^\circ, 135^\circ\}$~\cite{haralick1973}. Untuk mencegah transisi tepi daun-latar hitam mencemari statistik tekstur, intensitas piksel daun digeser ke rentang $[1..255]$ sementara latar tetap $0$, lalu baris ke-0 dan kolom ke-0 matriks ko-okurensi dinolkan sebelum normalisasi. Dari matriks ternormalisasi diekstraksi Contrast, Dissimilarity, Homogeneity, Energy, Correlation, dan ASM.
+    \item \textbf{10 Fitur Tekstur Mikro Uniform LBP:} LBP diterapkan dengan parameter $P = 8$, $R = 1$, metode \textit{uniform}~\cite{ojala2002}, menghasilkan 10 bin histogram ternormalisasi hanya pada piksel daun $\Omega$.
+\end{enumerate}
+
+Tiga algoritma ML klasik dibandingkan dengan \texttt{StandardScaler} (pada SVM dan KNN) serta \texttt{class\_weight='balanced'} (pada SVM dan RF): SVM kernel RBF, Random Forest~\cite{breiman2001}, dan KNN. Optimasi hyperparameter dijalankan menggunakan \textbf{Nested 5-Fold CV Anti-Leakage} (outer 5-Fold berbasis \texttt{parent\_id}; inner 4-Fold \texttt{StratifiedGroupKFold} dengan \texttt{scoring='f1\_macro'}):
+\begin{itemize}[leftmargin=*]
+    \item \textbf{SVM RBF} (25 kombinasi: $C \in \{0{,}5; 1; 3; 10; 30\}$, $\gamma \in \{\text{scale}, \text{auto}, 0{,}01; 0{,}05; 0{,}1\}$): konsensus $C = 3{,}0$; $\gamma = 0{,}01$.
+    \item \textbf{Random Forest} (72 kombinasi: \texttt{n\_estimators} $\in \{100, 200, 300\}$, \texttt{max\_depth} $\in \{6, 10, 15, \text{None}\}$, \texttt{min\_samples\_leaf} $\in \{1, 2, 4\}$, \texttt{max\_features} $\in \{\text{sqrt}, \text{log2}\}$): konsensus \texttt{n\_estimators=300}, \texttt{max\_depth=6}, \texttt{max\_features='sqrt'}, \texttt{min\_samples\_leaf=2}.
+    \item \textbf{KNN} (20 kombinasi: $k \in \{3, 5, 7, 9, 11\}$, \texttt{weights} $\in \{\text{uniform}, \text{distance}\}$, \texttt{metric} $\in \{\text{euclidean}, \text{manhattan}\}$): konsensus $k = 11$, \texttt{manhattan}, \texttt{distance}.
+\end{itemize}
 
 \subsection{Deep Learning / Computer Vision}
-\isian{Jelaskan model DL/CV yang digunakan, misalnya CNN, MobileNet, YOLO, U-Net, Mask R-CNN, atau model lain yang sesuai. Jelaskan input, training/transfer learning, augmentasi, hyperparameter utama, dan output model.}
+\textbf{1. Transfer Learning MobileNetV2 (Two-Stage Fine-Tuning):} Menggunakan backbone MobileNetV2 \textit{pretrained} ImageNet ($\sim$2,26 juta parameter, input $224\times224\times3$ ternormalisasi $[-1, 1]$)~\cite{sandler2018} dalam satu Functional Graph bersama \textit{classification head}: \texttt{GlobalAveragePooling2D} $\rightarrow$ \texttt{BatchNormalization} $\rightarrow$ \texttt{Dropout(0.35)} $\rightarrow$ \texttt{Dense(128, ReLU)} $\rightarrow$ \texttt{Dropout(0.25)} $\rightarrow$ \texttt{Dense(3, Softmax)}. Pelatihan memakai \texttt{sparse\_categorical\_crossentropy}, \texttt{class\_weight='balanced'}, dan \texttt{batch\_size=16}:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Tahap 1 (Head Warm-up, 12 epoch):} Backbone dibekukan, optimizer Adam ($\mathrm{lr}=10^{-3}$), \texttt{EarlyStopping(patience=4)}.
+    \item \textbf{Tahap 2 (Fine-Tuning, 18 epoch):} Membuka 30 layer teratas backbone (\texttt{fine\_tune\_from=-30}) sambil menjaga seluruh layer \texttt{BatchNormalization} tetap beku; optimizer Adam ($\mathrm{lr}=10^{-4}$), \texttt{EarlyStopping(patience=6)}, dan \texttt{ReduceLROnPlateau(factor=0.5, patience=3)}.
+\end{itemize}
+
+\textbf{2. Visual Explainability (Grad-CAM):} Peta atensi diekstraksi dari layer konvolusi terakhir \texttt{out\_relu} ($7\times7\times1280$) menggunakan gradien kelas prediksi melalui \texttt{tf.GradientTape} dan ditumpangkan dengan colormap JET ($\alpha = 0{,}45$)~\cite{selvaraju2017}.
+
+\textbf{3. Eksplorasi Object Detection (SSD MobileNetV3-Large vs YOLOv8n):} Dibandingkan pada partisi Anti-Leakage Fold 0 (Train 367, Val 26 asli, Test 26 asli). \textbf{SSDLite320 MobileNetV3-Large} (\textit{pretrained} COCO, 4 kelas) dilatih 8 epoch ($\mathrm{batch}=8$, AdamW $\mathrm{lr}=5\times10^{-4}$, CosineAnnealingLR) pada masukan \texttt{A0\_raw}. \textbf{YOLOv8n}~\cite{ultralytics2023} dilatih ulang selama 15 epoch ($\mathrm{imgsz}=224$, $\mathrm{batch}=16$) pada citra terisolasi \texttt{C2\_pcd\_masked} dengan menonaktifkan augmentasi warna HSV (\texttt{hsv\_h=0, hsv\_s=0, hsv\_v=0}) demi menjaga integritas warna kesegaran daun. Catatan metodologis: kotak \textit{ground-truth} diturunkan dari mask yang sama dengan masukan, dan perubahan masukan ($\mathrm{A0} \rightarrow \mathrm{C2}$) serta penonaktifan HSV dilakukan bersamaan.
 
 \subsection{Skenario Eksperimen}
-Tiga eksperimen minimum yang \textbf{wajib} dibandingkan adalah:
-\begin{enumerate}[leftmargin=*]
-    \item \textbf{PCD + Handcrafted Features + Machine Learning};
-    \item \textbf{Raw Image + Deep Learning};
-    \item \textbf{PCD + Deep Learning}.
-\end{enumerate}
-\isian{Tambahkan ablation study bila memungkinkan, misalnya Raw $\rightarrow$ +CLAHE $\rightarrow$ +Filtering $\rightarrow$ +Segmentation, untuk menunjukkan dampak setiap tahapan PCD.}
+Seluruh model dievaluasi pada indeks partisi identik: (A0 vs A) PCD + 28 fitur + ML klasik; (B) Raw Image + MobileNetV2; (C1 dan C2) PCD Unmasked vs PCD Masked + MobileNetV2; dan (D) SSD MobileNetV3 vs YOLOv8n pada Fold 0. Ketahanan domain diuji melalui 5-Fold CV Anti-Leakage ($N = 127$ asli), LOSO lintas sesi (S1$\rightarrow$S2 dan S2$\rightarrow$S1), serta uji lapangan eksternal Sesi 3 ($N = 9$).
+
+\subsection{Statistika Inferensi untuk Penentuan Model Terbaik}
+Karena skor Macro-F1 antarmodel pada 5-Fold berdekatan, aturan keputusan statistika dijalankan pada 127 daun asli ($\alpha = 0{,}05$): (1) \textbf{Lapis 1 (5-Fold):} uji omnibus Cochran's Q~\cite{cochran1950} dilanjutkan McNemar eksak~\cite{mcnemar1947} terkoreksi Holm~\cite{holm1979} (15 pasangan) dan Friedman sebagai pelengkap; (2) \textbf{Lapis 2 (Kovarian):} regresi logistik GEE~\cite{liang1986} (korelasi \textit{exchangeable} per \texttt{parent\_id}) dengan kovariat \texttt{gamma\_used} dan Sesi, serta ANCOVA linear \textit{cluster-robust} untuk interaksi Model $\times$ Sesi; (3) \textbf{Lapis 3 (LOSO):} uji McNemar eksak terkoreksi Holm pada 127 prediksi pooled lintas sesi serta uji binomial satu sisi terhadap baseline mayoritas.
 
 \section{Hasil dan Pembahasan}
 \subsection{Hasil Pengolahan Citra}
-\isian{Tampilkan citra sebelum dan sesudah PCD. Jangan hanya menyatakan ``lebih baik''; jelaskan perubahan yang terjadi dan hubungkan dengan kebutuhan model.}
+Koreksi Gamma Adaptif kanal $L^*$ secara otomatis menarik citra dari sesi redup maupun terang mendekati median target $L^* = 0{,}716$, Bilateral Filter meredam derau serat kertas, dan CLAHE mempertegas tulang daun serta bercak nekrosis. Gambar~\ref{fig:pcdresult} dan Tabel~\ref{tab:e7} menyajikan hasil Validasi Kuantitatif Segmentasi (E7) pada 21 poligon manual.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig2_e7_overlay.png}
+\caption{Validasi segmentasi (E7) pada LEAF\_001 (Sehat), LEAF\_057 (Menguning), dan LEAF\_093 (Kering): citra asli, mask manual, Otsu $b^*+S$ (IoU 0,971; 0,983; 0,941), pembanding Otsu $a^*$ (IoU 0,942; 0,001; 0,005), dan overlay galat (hijau = TP, merah = FP, biru = FN).}
+\label{fig:pcdresult}
+\end{figure*}
+
+\begin{table}[H]
+\centering
+\caption{Perbandingan kuantitatif metode segmentasi daun pada validasi E7 ($N = 21$ poligon manual).}
+\label{tab:e7}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Metode Segmentasi & Mean IoU ($\pm$ Std) & Mean Dice ($\pm$ Std) & Sehat & Menguning & Kering\\
+\midrule
+\textbf{Otsu $b^*+S$ + Morf. + LCC (v2)} & \textbf{0,9628 $\pm$ 0,0382} & \textbf{0,9806 $\pm$ 0,0214} & \textbf{0,9477} & \textbf{0,9764} & \textbf{0,9641}\\
+K-Means Clustering ($a^*, b^*$) & 0,8280 $\pm$ 0,2977 & 0,8668 $\pm$ 0,2533 & 0,7709 & 0,8556 & 0,8576\\
+GrabCut (5\% Tepi) & 0,3753 $\pm$ 0,2661 & 0,4990 $\pm$ 0,2567 & 0,5049 & 0,2806 & 0,3402\\
+Otsu Tunggal Kanal $a^*$ & 0,3178 $\pm$ 0,4436 & 0,3366 $\pm$ 0,4549 & 0,9282 & 0,0100 & 0,0150\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Otsu kanal $a^*$ gagal total pada daun Menguning (IoU 0,0100) dan Kering (IoU 0,0150) karena degradasi klorofil menghilangkan kontras sumbu hijau-merah sehingga mask terbalik ke latar kertas. Penggabungan Dual Otsu ($b^*+S$) tetap stabil di seluruh kelas maupun lintas sesi (Sesi 1 = 0,9716 vs Sesi 2 = 0,9509), dengan keterbatasan minor berupa False Negative tipis pada bayangan lipatan daun kering yang melengkung (LEAF\_093, IoU 0,941) dan ketergantungan pada alas kertas putih netral.
+
+\subsection{Hasil Machine Learning dan Deep Learning}
+Tabel~\ref{tab:result} merangkum perbandingan hasil eksperimen utama lintas paradigma pada dataset primer v2 ($N = 127$ citra kamera asli).
+
+\begin{table*}[t]
+\centering
+\caption{Perbandingan hasil eksperimen utama lintas paradigma pada dataset primer v2.}
+\label{tab:result}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+Skenario \& Model & Protokol Uji & Accuracy (\%) & Macro-F1 (\%) & LOSO S1$\rightarrow$S2 (\%) & LOSO S2$\rightarrow$S1 (\%) & Latensi / Kecepatan & Ukuran Bobot\\
+\midrule
+\textbf{A: PCD v2 + Random Forest (Tuned)} & Nested 5-Fold ($N$=127) & \textbf{92,89 $\pm$ 4,57} & \textbf{92,70 $\pm$ 4,70} & \textbf{100,00} & \textbf{83,68} & 341,98 ms (2,92 FPS, CPU) & 1,02 MB\\
+A: PCD v2 + SVM RBF (Tuned) & Nested 5-Fold ($N$=127) & 89,75 $\pm$ 7,22 & 89,62 $\pm$ 7,32 & 97,10 & 77,37 & 295,94 ms (3,38 FPS, CPU) & $<$1 MB\\
+A: PCD v2 + KNN (Tuned) & Nested 5-Fold ($N$=127) & 87,45 $\pm$ 5,12 & 87,22 $\pm$ 5,22 & 97,10 & 62,54 & 296,84 ms (3,37 FPS, CPU) & $<$1 MB\\
+B: Raw Image (A0) + MobileNetV2 & 5-Fold CV ($N$=127) & 93,66 $\pm$ 4,83 & 93,48 $\pm$ 5,33 & 69,52 & 39,37 & 119,4--151,6 ms (GPU L4) & 22,64 MB\\
+C1: PCD Unmasked + MobileNetV2 & 5-Fold CV ($N$=127) & 96,03 $\pm$ 4,38 & 95,72 $\pm$ 4,91 & 17,83 & 58,00 & 73,5--148,7 ms (GPU L4) & 22,64 MB\\
+C2: PCD Masked + MobileNetV2 & 5-Fold CV ($N$=127) & 88,15 $\pm$ 5,70 & 88,10 $\pm$ 6,00 & 52,71 & 65,94 & 75,2--145,6 ms (GPU L4) & 22,64 MB\\
+D: Raw (A0) + SSD MobileNetV3-Large & Fold 0 Asli ($N$=26) & 100,00$^*$ & 100,00$^*$ & Tahap Lanjut & Tahap Lanjut & 17,89 ms (55,9 FPS, T4) & 8,82 MB\\
+\textbf{D: PCD (C2) + YOLOv8n (No-HSV)} & Fold 0 Asli ($N$=26) & \textbf{100,00}$^*$ & \textbf{100,00}$^*$ & Tahap Lanjut & Tahap Lanjut & \textbf{12,75 ms (78,4 FPS, T4)} & \textbf{6,16 MB}\\
+\bottomrule
+\end{tabular}}
+\vspace{1mm}
+\begin{minipage}{\textwidth}
+\footnotesize \textit{Catatan:} Tanda ($^*$) menunjukkan evaluasi baru dilakukan pada Fold 0 asli ($N=26$; batas bawah CI 95\% Wilson $\approx$ 87,1\%) sehingga tidak setara untuk diperingkat langsung dengan 5-Fold penuh ($N=127$). SSD MobileNetV3 mencatat Val Accuracy 96,15\% pada Epoch 8 dan Test Top-1 100,0\% (\texttt{P2\_Tabel6}). YOLOv8n C2 No-HSV mencapai Val mAP@50 93,1\% dan mAP@50-95 89,1\% pada Epoch 13.
+\end{minipage}
+\end{table*}
+
+Pada jalur Classical ML (Gambar~\ref{fig:ml_cm} dan~\ref{fig:ml_glcm}), Random Forest Tuned meraih performa terbaik (Macro-F1 92,70\%; 118/127 benar; kelas Sehat 41/41 sempurna) dan unggul sangat kuat pada LOSO (100,00\% S1$\rightarrow$S2; 83,68\% S2$\rightarrow$S1). Pada studi ablasi fitur, 12 fitur warna saja sudah menghasilkan 92,68\% pada RF dan fusi 28 fitur naik tipis +0,03 poin, sedangkan pada SVM (-1,51 poin) dan KNN (-4,72 poin) fitur tekstur menambah noise dimensi. Namun pada studi dampak augmentasi di uji tersulit LOSO S2$\rightarrow$S1, augmentasi meningkatkan RF dari 78,9\% ke 83,7\% (+4,8 poin) dan KNN dari 56,5\% ke 62,9\% (+6,4 poin).
 
 \begin{figure}[H]
 \centering
-\fbox{\parbox[c][3.0cm][c]{0.92\columnwidth}{\centering Contoh: Raw | CLAHE | Filtering | Segmentasi}}
-\caption{Contoh hasil tahapan pengolahan citra.}
-\label{fig:pcdresult}
+\includegraphics[width=\columnwidth]{figures/fig3a_cm_rf.png}
+\caption{Confusion matrix Random Forest 5-Fold OOF ($N = 127$): skenario A0 (citra mentah, default) vs A (PCD + ROI, tuned v2).}
+\label{fig:ml_cm}
 \end{figure}
 
-\subsection{Hasil Machine Learning dan Deep Learning}
-\begin{table}[H]
+\begin{figure}[H]
 \centering
-\caption{Perbandingan hasil eksperimen utama.}
-\label{tab:result}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lcccc}
-\toprule
-Metode & Accuracy & Precision & Recall & F1\\
-\midrule
-PCD + ML-1 & -- & -- & -- & --\\
-PCD + ML-2 & -- & -- & -- & --\\
-Raw + DL & -- & -- & -- & --\\
-PCD + DL & -- & -- & -- & --\\
-\bottomrule
-\end{tabular}}
-\end{table}
-\isian{Sesuaikan metrik dengan tugas. Object detection: Precision, Recall, mAP@0.5, mAP@0.5:0.95. Segmentation: IoU dan Dice. Counting: MAE/RMSE. Tracking: metrik tracking yang relevan.}
+\includegraphics[width=\columnwidth]{figures/fig3b_glcm_fi.png}
+\caption{Separabilitas GLCM Contrast pada A0 vs A dan Top-10 Feature Importance Random Forest (didominasi fitur warna + GLCM\_contrast).}
+\label{fig:ml_glcm}
+\end{figure}
+
+Pada jalur MobileNetV2 (Gambar~\ref{fig:dl_loso}, \ref{fig:dl_gradcam_ok}, \ref{fig:dl_curves}, dan~\ref{fig:dl_gradcam}), Skenario C1 tampak tertinggi di 5-Fold acak (95,72\%), tetapi runtuh ke 17,83\% pada LOSO S1$\rightarrow$S2 akibat \textit{shortcut learning} latar kertas sebagaimana tampak pada sebaran atensi latar di peta Grad-CAM (Gambar~\ref{fig:dl_gradcam}). Skenario C2 Masked memperoleh rata-rata LOSO tertinggi di keluarga CNN (59,33\%). Pada Object Detection Fold 0 (Gambar~\ref{fig:yolo_curves}), YOLOv8n C2 No-HSV mencapai Val mAP@50-95 sebesar 89,1\% (+19,8 poin dari A0\_raw 69,3\%) dan mAP@50 93,1\% pada 78,4 FPS, mengungguli SSD MobileNetV3-Large dari sisi kecepatan maupun ukuran bobot (6,16 MB vs 8,82 MB).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig4a_dl_loso.png}
+\caption{Perbandingan Macro-F1 5-Fold vs LOSO MobileNetV2 pada Skenario B, C1, dan C2.}
+\label{fig:dl_loso}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig4d_gradcam_ok.png}
+\caption{Contoh prediksi benar MobileNetV2 C2 beserta peta atensi Grad-CAM (\texttt{LEAF\_003}, \texttt{LEAF\_046}, \texttt{LEAF\_099}).}
+\label{fig:dl_gradcam_ok}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig5_yolo_curves.png}
+\caption{Kurva pelatihan YOLOv8n C2 No-HSV selama 15 epoch: (a) Val mAP@50 dan mAP@50-95 serta (b) Train vs Validation Loss.}
+\label{fig:yolo_curves}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/fig4b_dl_curves.png}
+\caption{Kurva akurasi dan loss pelatihan MobileNetV2 untuk fold tersimpan (B fold 1, C1 fold 1, C2 fold 4) dengan garis batas awal Tahap 2.}
+\label{fig:dl_curves}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/fig4c_gradcam_comp.png}
+\caption{Perbandingan visual peta atensi Grad-CAM MobileNetV2 pada Skenario B, C1, dan C2 untuk kelas Sehat, Menguning, dan Kering.}
+\label{fig:dl_gradcam}
+\end{figure*}
 
 \subsection{Analisis Pengaruh PCD}
-Salah satu bentuk analisis sederhana adalah:
+Pengaruh tahap praproses PCD dievaluasi melalui selisih metrik F1:
 \begin{equation}
 \Delta F1 = F1_{\mathrm{PCD+Model}} - F1_{\mathrm{Raw+Model}}.
+\label{eq:deltaf1}
 \end{equation}
-\isian{Analisis apakah preprocessing meningkatkan atau justru menurunkan performa. Jelaskan penyebabnya berdasarkan karakteristik data, bukan hanya angka.}
+Pada validasi 5-Fold acak baseline default, uji McNemar eksak menunjukkan PCD tidak menaikkan akurasi secara signifikan dibanding \texttt{A0\_raw} (RF $\Delta F1 = -1{,}60$, $p = 0{,}754$; SVM $p = 0{,}267$; KNN $p_{\mathrm{Holm}} = 0{,}0027$ dengan A0 lebih unggul). Namun pada uji lintas sesi LOSO (Gambar~\ref{fig:loso_ml}), tanpa isolasi ROI seluruh model ML klasik runtuh total di bawah baseline mayoritas 45,2\%/47,1\% (A0: 15,9--34,7\%; C1 tanpa topeng: 12,6--31,4\%), sedangkan Skenario A (PCD + topeng ROI) melonjak hingga 62,9--100,0\% ($p_{\mathrm{Holm}} \le 10^{-15}$ pada 6/6 pasangan uji). Karena C1 memuat Gamma, Bilateral, dan CLAHE tanpa topeng dan tidak lebih baik daripada A0, terbukti secara empiris bahwa \textbf{isolasi masking ROI adalah faktor penentu utama ketahanan lintas sesi}. Pola serupa terjadi pada MobileNetV2: B dan C1 jatuh pada LOSO akibat ketergantungan latar, sedangkan C2 Masked menekan keruntuhan tersebut walau masih di bawah RF karena keterbatasan ukuran sampel ($N = 127$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig6_loso_ml.png}
+\caption{Ketahanan lintas sesi (LOSO) Classical ML: A0 (mentah), C1 (PCD tanpa topeng), dan A (PCD + topeng ROI) terhadap baseline mayoritas.}
+\label{fig:loso_ml}
+\end{figure}
 
 \subsection{Analisis Keberhasilan dan Kegagalan}
-\isian{Tampilkan beberapa contoh prediksi benar dan salah. Analisis penyebab error: pencahayaan, blur, occlusion, background, objek kecil, kemiripan antarkelas, segmentasi gagal, dan sebagainya.}
+Seluruh paradigma model memisahkan kelas \textbf{Sehat} dengan sangat baik (41/41 benar pada RF Tuned). Empat akar kegagalan utama yang teridentifikasi (Gambar~\ref{fig:err_rf}--\ref{fig:err_dl}) adalah:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Ambiguitas Zona Transisi Menguning--Kering (ML):} Seluruh 9/127 galat RF Tuned terjadi pada Sesi 1 di perbatasan Menguning dan Kering (\texttt{LEAF\_094, 098, 097, 101} aktual Kering terprediksi Menguning; \texttt{LEAF\_069, 057} aktual Menguning terprediksi Kering) karena perataan fitur global menyamarkan bercak nekrosis lokal.
+    \item \textbf{Over-sensitivitas Bercak Lokal \& Komplementaritas ML--DL:} Pada MobileNetV2 C2, 15/127 galat didominasi fokus Grad-CAM pada bercak cokelat kecil (\texttt{LEAF\_072, 065, 052, 062}). Audit irisan galat RF baseline (11 galat) vs MobileNetV2 C2 (15 galat) menemukan irisan hanya \textbf{2/127 citra} (\texttt{LEAF\_097\_orig} dan \texttt{LEAF\_098\_orig}): 9 dari 11 galat ML dikoreksi DL dan 13 dari 15 galat DL dikoreksi ML, mendasari arsitektur konsensus multi-model.
+    \item \textbf{Pergeseran Skala Bounding Box SSD:} Kotak deteksi SSD MobileNetV3 pada \texttt{A0\_raw} tampak longgar (confidence Menguning 61,8\%; Val Loss stagnan 2,426 sejak Epoch 6).
+    \item \textbf{Bayangan Lipatan Daun Kering:} Lipatan tajam menimbulkan sedikit False Negative pada mask Dual Otsu (\texttt{LEAF\_093}, IoU 0,941).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig7a_err_rf.png}
+\caption{Galeri prediksi benar vs salah Random Forest Tuned (118/127 benar; seluruh galat di zona transisi Menguning--Kering Sesi 1).}
+\label{fig:err_rf}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig7c_err_ssd.png}
+\caption{Preview deteksi SSD MobileNetV3-Large pada citra mentah A0 (kotak pembatas cenderung longgar).}
+\label{fig:err_ssd}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/fig7b_err_dl.png}
+\caption{Seluruh 15 galat MobileNetV2 C2 beserta peta atensi Grad-CAM (irisan 2/127 bersama ML klasik pada \texttt{LEAF\_097} dan \texttt{LEAF\_098}).}
+\label{fig:err_dl}
+\end{figure*}
 
 \subsection{Efisiensi dan Kelayakan Implementasi}
-\isian{Jika relevan, laporkan waktu inferensi, ukuran model, kebutuhan komputasi, atau FPS. Bahas apakah sistem realistis untuk digunakan pada skenario yang diusulkan.}
+Pada CPU tanpa GPU, pelatihan penuh 619 citra berlangsung sub-detik (KNN 2,96 ms; SVM 35,02 ms; RF 932,26 ms) dengan bobot RF hanya \textbf{1,02 MB}. Latensi inferensi end-to-end RF sebesar \textbf{341,98 ms (2,92 FPS)} (PCD 211,7 ms + 28 fitur 82,5 ms + prediksi 47,8 ms) sangat layak untuk perangkat standar (laptop/Raspberry Pi) pada inspeksi foto berkala. Pada GPU, MobileNetV2 berbobot \textbf{22,64 MB} (73,5--151,6 ms, GPU L4), sedangkan YOLOv8n berbobot \textbf{6,16 MB} pada \textbf{12,75 ms (78,4 FPS, GPU T4)} sehingga paling prospektif untuk deployment mobile/edge real-time setelah kuantisasi (TFLite/ONNX) dan pelengkapan evaluasi 5-Fold/LOSO.
 
-\section{Demo / Prototipe Sistem}
-\isian{Jelaskan bentuk demo final: input citra/video, proses utama, output prediksi/deteksi/segmentasi/tracking, serta cara pengguna menjalankan sistem. Sertakan screenshot antarmuka bila ada.}
+\subsection{Hasil Statistika Inferensi: Penentuan Model Terbaik}
+Pada Lapis 1 (5-Fold, $N = 127$), uji Cochran's Q menghasilkan $p = 0{,}0159$, tetapi tidak ada satu pun dari 15 pasangan uji McNemar terkoreksi Holm yang signifikan ($p_{\mathrm{Holm}} \ge 0{,}191$). Pada Lapis 2 (regresi logistik GEE), efek Model ($p = 0{,}085$) dan kovariat pencahayaan \texttt{gamma\_used} ($p = 0{,}124$) tidak signifikan; hanya efek Sesi yang signifikan ($p = 0{,}0008$), dengan interaksi Model $\times$ Sesi signifikan pada ANCOVA linear ($p = 0{,}0113$). Pada Lapis 3 (LOSO pooled), pipeline A (RF 88,2\%; SVM 82,7\%; KNN 73,2\%) signifikan lebih baik daripada A0 dan C1 pada seluruh 6 pasangan uji ($p_{\mathrm{Holm}} \le 10^{-15}$) dan satu-satunya yang melampaui baseline mayoritas. Dengan demikian, \textbf{Random Forest Tuned (PCD v2)} ditetapkan sebagai model klasifikasi foto tunggal terbaik di CPU.
 
-\section{Pembagian Kontribusi Anggota}
+\subsection{Analisis Overfitting}
+Overfitting klasik pada MobileNetV2 terlihat jelas setelah pembukaan 30 layer teratas pada Tahap 2 (Gambar~\ref{fig:dl_curves}), dipicu rasio parameter terhadap jumlah daun unik ($\sim$2,26 juta vs 127 daun) dan ukuran validasi kecil ($\sim$25--26 foto/fold). Namun overfitting paling merugikan terjadi terhadap domain sesi (Tabel~\ref{tab:gap}): kesenjangan 5-Fold ke LOSO terkecil ada pada \textbf{Random Forest Tuned (0,86 poin)} dan terbesar pada \textbf{MobileNetV2 C1 (57,80 poin)}.
+
 \begin{table}[H]
 \centering
-\caption{Kontribusi anggota kelompok.}
-\label{tab:contribution}
+\caption{Kesenjangan generalisasi lintas sesi (5-Fold vs rerata LOSO).}
+\label{tab:gap}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{p{2.4cm}p{5.2cm}}
+\begin{tabular}{lccc}
 \toprule
-Anggota & Kontribusi Utama\\
+Model & 5-Fold F1 (\%) & Rerata LOSO (\%) & Gap (poin)\\
 \midrule
-Mahasiswa 1 & Data primer, EDA, dan Pengolahan Citra Digital.\\
-Mahasiswa 2 & Ekstraksi fitur, Machine Learning, dan evaluasi ML.\\
-Mahasiswa 3 & Deep Learning/Computer Vision, integrasi, dan demo.\\
+\textbf{A: Random Forest (Tuned)} & \textbf{92,70} & \textbf{91,84} & \textbf{0,86}\\
+A: SVM RBF (Tuned) & 89,62 & 87,24 & 2,38\\
+A: KNN (Tuned) & 87,22 & 79,82 & 7,40\\
+C2: MobileNetV2 (Masked) & 88,10 & 59,33 & 28,77\\
+B: MobileNetV2 (Raw A0) & 93,48 & 54,45 & 39,03\\
+C1: MobileNetV2 (Unmasked) & 95,72 & 37,92 & 57,80\\
 \bottomrule
 \end{tabular}}
 \end{table}
-\isian{Tuliskan kontribusi aktual dan spesifik. Akuisisi data tetap harus melibatkan seluruh anggota. Semua anggota wajib memahami keseluruhan pipeline.}
+
+\section{Demo / Prototipe Sistem}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig8a_demo_dashboard.png}
+\caption{Dashboard Eksekutif 5 Panel pada uji eksternal Sesi 3: contoh lolos QC (atas, \texttt{IMG\_20261125\_103746}) dan deteksi otomatis alarm QC GAGAL (bawah, \texttt{IMG\_20261125\_103708} dengan 41\% tepi tersentuh mask).}
+\label{fig:demo_panel}
+\end{figure*}
+
+Seluruh modul diintegrasikan ke dalam prototipe Google Colab (\texttt{06\_Demo\_Prototype\_Progress3.ipynb}) beserta versi publik tanpa mount Drive (\texttt{Demo\_Public\_LeafFreshness.ipynb}) dengan empat lapis keandalan: (1) audit SHA256 bobot model; (2) uji paritas numerik 28 fitur ($< 0{,}1\%$ galat); (3) Quality Control (QC) segmentasi otomatis (luas area 2--75\%, sentuhan tepi $\le 25\%$); dan (4) konsensus Majority Voting 3 model dengan Dashboard Eksekutif 5 Panel (Mode Batch Sesi 3, Live Upload EXIF-safe, dan Live Webcam).
+
+Pada uji lapangan eksternal Sesi 3 (25 November 2026, $N = 9$ foto baru; Tabel~\ref{tab:sesi3}, Gambar~\ref{fig:demo_panel}--\ref{fig:demo_cm}), Konsensus Multi-Model dan MobileNetV2 C2 meraih akurasi \textbf{9/9 (100,0\%; CI 95\% Wilson~\cite{wilson1927} 70--100\%)}. Pada 8/8 foto lolos QC, seluruh model sepakat 100\% (Wilson 68--100\%). Pada 1 foto Kering bermasalah framing (\texttt{IMG\_20261125\_103708}, 41\% tepi tersentuh mask), QC otomatis langsung memicu alarm \textbf{QC GAGAL} sementara tie-breaker confidence tertinggi tetap memprediksi Kering.
+
+\begin{table}[H]
+\centering
+\caption{Ringkasan evaluasi eksternal lapangan Sesi 3 ($N = 9$ foto baru, 25 November 2026).}
+\label{tab:sesi3}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Model & Benar/$N$ & Akurasi & CI 95\% Wilson & Macro-F1 & Recall (S/M/K)\\
+\midrule
+Classical ML (RF Tuned) & 8/9 & 88,9\% & 56--98\% & 88,6\% & 100/100/66,7\\
+MobileNetV2 (C2 Masked) & 9/9 & 100,0\% & 70--100\% & 100,0\% & 100/100/100\\
+YOLOv8n (C2 No-HSV) & 8/9 & 88,9\% & 56--98\% & 88,6\% & 100/100/66,7\\
+\textbf{Konsensus Multi-Model} & \textbf{9/9} & \textbf{100,0\%} & \textbf{70--100\%} & \textbf{100,0\%} & \textbf{100/100/100}\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig8b_sesi3_cm.png}
+\caption{Confusion Matrix 4 model pada uji lapangan eksternal Sesi 3 ($N = 9$ foto baru).}
+\label{fig:demo_cm}
+\end{figure}
+
+\FloatBarrier
+\section{Pembagian Kontribusi Anggota}
+Seluruh anggota terlibat aktif sejak tahap awal hingga penyelesaian proyek secara kolaboratif: (1) akuisisi data primer bersama di kawasan FILKOM UB pada Sesi 1--3 beserta dokumentasi foto/video lapangan (Nadhif Rif'at 48 foto, Nadhif Adita 46 foto, Muzhaffar Ammar 33 foto); (2) verifikasi silang pelabelan kelas dan analisis hasil eksperimen; (3) penyusunan bersama materi presentasi (PPT Progress 1--3 dan PPT Final) serta penulisan, penyuntingan, dan kompilasi laporan akhir LaTeX; serta (4) diskusi teknis berkala dan transfer ilmu antarmember sehingga setiap anggota memahami alur sistem \textit{end-to-end} dari PCD, ML klasik, Deep Learning, hingga prototipe demo (Tabel~\ref{tab:contribution}).
+
+\begin{table}[H]
+\centering
+\caption{Kontribusi spesifik dan kolaboratif anggota kelompok.}
+\label{tab:contribution}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{p{2.5cm}p{5.3cm}}
+\toprule
+Anggota & Kontribusi Utama \& Kolaborasi\\
+\midrule
+Nadhif Rif'at Rasendriya (235150201111074) & Data primer (48 foto), audit Kappa ($\kappa=0{,}882$) \& bias latar (NB 01), Pipeline PCD v2 \& split anti-leakage (NB 02), validasi E7 (NB 05), YOLOv8n No-HSV (NB 04b), statistika inferensi (NB 07), prototipe demo QC \& publik (NB 06), penulisan laporan LaTeX \& PPT.\\
+Nadhif Adita Fernanda (235150201111033) & Data primer (46 foto), ekstraksi 28 fitur bebas latar, Nested 5-Fold Tuning ML klasik, ablasi fitur, LOSO E1--E9, benchmark CPU, error analysis ML (NB 03), penulisan laporan LaTeX \& PPT.\\
+Muzhaffar Ammar (235150200111033) & Data primer (33 foto), Transfer Learning MobileNetV2 B/C1/C2 5-Fold \& LOSO, kurva overfitting, Grad-CAM, irisan galat DL vs ML, eksplorasi SSD \& YOLOv8n (NB 04), penulisan laporan LaTeX \& PPT.\\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \section{Kesimpulan}
-\isian{Jawab tujuan project secara ringkas berdasarkan hasil. Nyatakan metode yang diuji, dampak PCD, perbandingan ML dan DL, keterbatasan, serta satu arah pengembangan yang realistis. Jangan memasukkan hasil baru.}
+Penelitian ini membuktikan bahwa Pipeline PCD v2 (khususnya isolasi ROI Dual Otsu $b^*+S$, Mean IoU 0,9628) merupakan faktor krusial yang menyelamatkan generalisasi lintas sesi. Pada dataset terbatas ($N=127$ asli), \textbf{PCD v2 + Random Forest Tuned} paling tangguh terhadap pergeseran sesi (Macro-F1 92,70\%; LOSO 100,0\% dan 83,68\%; gap hanya 0,86 poin; 342 ms di CPU), sedangkan MobileNetV2 tanpa masking mengalami \textit{shortcut learning} latar hingga jatuh ke 17,83\% pada LOSO. Irisan galat ML dan DL yang sangat kecil (2/127) memungkinkan sistem konsensus multi-model meraih akurasi 9/9 (100,0\%; CI 95\% Wilson 70--100\%) pada uji eksternal Sesi 3 dengan proteksi QC otomatis. Keterbatasan berupa ketergantungan alas kertas putih, satu spesies daun, dan evaluasi detektor yang baru mencakup Fold 0 menjadi arah pengembangan berikutnya menuju segmentasi alami (\textit{in-the-wild}) dengan YOLOv8-Seg dan kuantisasi perangkat mobile.
 
 \section*{Pernyataan Dataset Primer}
-Kami menyatakan bahwa dataset utama pada project ini merupakan \textbf{data primer yang dikumpulkan sendiri oleh kelompok di dalam lingkungan Universitas Brawijaya}. \isian{Tambahkan ringkasan lokasi dan periode akuisisi.}
+Kami menyatakan bahwa dataset utama pada project ini merupakan \textbf{data primer yang dikumpulkan sendiri secara langsung oleh ketiga anggota kelompok di dalam lingkungan Universitas Brawijaya}, khususnya di kawasan Fakultas Ilmu Komputer (FILKOM) UB, Malang, pada Sesi 1 (22 Oktober 2026, 85 citra), Sesi 2 (28 Oktober 2026, 42 citra), dan uji eksternal Sesi 3 (25 November 2026, 9 citra) tanpa mengandung data sensitif atau identitas personal. Bukti dokumentasi foto dan video pengambilan data bersama di lapangan dilampirkan pada bagian Ketersediaan Kode dan Data.
 
 \section*{Ketersediaan Kode dan Data}
-\isian{Tuliskan tautan repository/folder pengumpulan yang ditentukan dosen. Jangan membuka data yang mengandung informasi sensitif.}
+{\raggedright
+Seluruh kode sumber, notebook, model, dataset primer, dan bukti dokumentasi lapangan tersedia pada:
+\begin{itemize}[leftmargin=*, itemsep=1pt, topsep=3pt]
+    \item \textbf{GitHub:} \url{https://github.com/nadhif-royal/LeafFreshnessClassification-PCD-CV}
+    \item \textbf{Google Drive Dataset \& Proyek:} \url{https://drive.google.com/drive/folders/1s7lHyoU14-Wv5sPcG180zhVHcgom5Vvg}
+    \item \textbf{Dokumentasi Akuisisi Data Primer:} \url{https://drive.google.com/drive/folders/1ia4uBuFkJvIDmFfbGeLm8Z6xZXpdVoOB}
+    \item \textbf{Notebook Demo Publik (Colab):} \url{https://colab.research.google.com/drive/178YbMI6OaWb_DhJvULm2aAziSf52C3Gi}
+    \item \textbf{Notebook Statistika Inferensi (NB 07):} \url{https://colab.research.google.com/drive/1ltSYnLJPy4dwzW3YZJ6l7nP702dPKmgy}
+    \item \textbf{Video Demo:} \url{https://drive.google.com/drive/folders/1J71Va9N1ph9IIqNmUiImzmk0MO4kn-x7}
+\end{itemize}
+}
 
+{\small
 \bibliographystyle{IEEEtran}
 \bibliography{references}
+}
 
 \end{document}
