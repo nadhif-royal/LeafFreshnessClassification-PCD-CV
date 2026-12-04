@@ -18,8 +18,17 @@
 \usepackage{tabularx}
 \usepackage{cite}
 \usepackage{placeins}
+\usepackage{dblfloatfix}
 \raggedbottom
 \emergencystretch=1.5em
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\renewcommand{\abstractname}{Abstrak}
+\renewcommand{\refname}{Daftar Pustaka}
 \renewcommand{\figurename}{Gambar}
 \renewcommand{\tablename}{Tabel}
 
@@ -104,7 +113,7 @@ Sistem klasifikasi kesegaran daun dirancang sebagai satu pipeline terpadu (\text
 \begin{figure}[H]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig1_pipeline.png}
-\caption{Diagram alur sistem end-to-end: data primer UB, pipeline PCD v2, dua cabang pemodelan (ML klasik dan DL), evaluasi 5-Fold/LOSO, serta prototipe demo multi-model.}
+\caption{Diagram alur sistem end-to-end: data primer UB, pipeline PCD v2, dua cabang pemodelan (ML klasik dan DL), evaluasi 5-Fold/LOSO, serta prototipe demo multi-model. Catatan: cabang B (Raw) dan SSD MobileNetV3 menerima masukan langsung dari citra mentah (\texttt{A0\_raw}), sedangkan C1 berasal dari keluaran CLAHE sebelum segmentasi.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -170,14 +179,14 @@ Karena skor Macro-F1 antarmodel pada 5-Fold berdekatan, aturan keputusan statist
 \subsection{Hasil Pengolahan Citra}
 Koreksi Gamma Adaptif kanal $L^*$ secara otomatis menarik citra dari sesi redup maupun terang mendekati median target $L^* = 0{,}716$, Bilateral Filter meredam derau serat kertas, dan CLAHE mempertegas tulang daun serta bercak nekrosis. Gambar~\ref{fig:pcdresult} dan Tabel~\ref{tab:e7} menyajikan hasil Validasi Kuantitatif Segmentasi (E7) pada 21 poligon manual.
 
-\begin{figure*}[t]
+\begin{figure*}[tbp]
 \centering
-\includegraphics[width=0.92\textwidth]{figures/fig2_e7_overlay.png}
+\includegraphics[width=0.84\textwidth]{figures/fig2_e7_overlay.png}
 \caption{Validasi segmentasi (E7) pada LEAF\_001 (Sehat), LEAF\_057 (Menguning), dan LEAF\_093 (Kering): citra asli, mask manual, Otsu $b^*+S$ (IoU 0,971; 0,983; 0,941), pembanding Otsu $a^*$ (IoU 0,942; 0,001; 0,005), dan overlay galat (hijau = TP, merah = FP, biru = FN).}
 \label{fig:pcdresult}
 \end{figure*}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Perbandingan kuantitatif metode segmentasi daun pada validasi E7 ($N = 21$ poligon manual).}
 \label{tab:e7}
@@ -220,20 +229,20 @@ D: Raw (A0) + SSD MobileNetV3-Large & Fold 0 Asli ($N$=26) & 100,00$^*$ & 100,00
 \end{tabular}}
 \vspace{1mm}
 \begin{minipage}{\textwidth}
-\footnotesize \textit{Catatan:} Tanda ($^*$) menunjukkan evaluasi baru dilakukan pada Fold 0 asli ($N=26$; batas bawah CI 95\% Wilson $\approx$ 87,1\%) sehingga tidak setara untuk diperingkat langsung dengan 5-Fold penuh ($N=127$). SSD MobileNetV3 mencatat Val Accuracy 96,15\% pada Epoch 8 dan Test Top-1 100,0\% (\texttt{P2\_Tabel6}). YOLOv8n C2 No-HSV mencapai Val mAP@50 93,1\% dan mAP@50-95 89,1\% pada Epoch 13.
+\footnotesize \textit{Catatan:} Tanda ($^*$) menunjukkan evaluasi baru dilakukan pada Fold 0 asli ($N=26$; batas bawah CI 95\% Wilson $\approx$ 87,1\%) sehingga tidak setara untuk diperingkat langsung dengan 5-Fold penuh ($N=127$). SSD MobileNetV3 mencatat Val Accuracy 96,15\% pada Epoch 8 serta Test Top-1 Accuracy 100,0\% dan Macro-F1 100,0\% pada Fold 0. YOLOv8n C2 No-HSV mencapai Val mAP@50 93,1\% dan mAP@50-95 89,1\% pada Epoch 13.
 \end{minipage}
 \end{table*}
 
 Pada jalur Classical ML (Gambar~\ref{fig:ml_cm} dan~\ref{fig:ml_glcm}), Random Forest Tuned meraih performa terbaik (Macro-F1 92,70\%; 118/127 benar; kelas Sehat 41/41 sempurna) dan unggul sangat kuat pada LOSO (100,00\% S1$\rightarrow$S2; 83,68\% S2$\rightarrow$S1). Pada studi ablasi fitur, 12 fitur warna saja sudah menghasilkan 92,68\% pada RF dan fusi 28 fitur naik tipis +0,03 poin, sedangkan pada SVM (-1,51 poin) dan KNN (-4,72 poin) fitur tekstur menambah noise dimensi. Namun pada studi dampak augmentasi di uji tersulit LOSO S2$\rightarrow$S1, augmentasi meningkatkan RF dari 78,9\% ke 83,7\% (+4,8 poin) dan KNN dari 56,5\% ke 62,9\% (+6,4 poin).
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig3a_cm_rf.png}
 \caption{Confusion matrix Random Forest 5-Fold OOF ($N = 127$): skenario A0 (citra mentah, default) vs A (PCD + ROI, tuned v2).}
 \label{fig:ml_cm}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig3b_glcm_fi.png}
 \caption{Separabilitas GLCM Contrast pada A0 vs A dan Top-10 Feature Importance Random Forest (didominasi fitur warna + GLCM\_contrast).}
@@ -242,37 +251,37 @@ Pada jalur Classical ML (Gambar~\ref{fig:ml_cm} dan~\ref{fig:ml_glcm}), Random F
 
 Pada jalur MobileNetV2 (Gambar~\ref{fig:dl_loso}, \ref{fig:dl_gradcam_ok}, \ref{fig:dl_curves}, dan~\ref{fig:dl_gradcam}), Skenario C1 tampak tertinggi di 5-Fold acak (95,72\%), tetapi runtuh ke 17,83\% pada LOSO S1$\rightarrow$S2 akibat \textit{shortcut learning} latar kertas sebagaimana tampak pada sebaran atensi latar di peta Grad-CAM (Gambar~\ref{fig:dl_gradcam}). Skenario C2 Masked memperoleh rata-rata LOSO tertinggi di keluarga CNN (59,33\%). Pada Object Detection Fold 0 (Gambar~\ref{fig:yolo_curves}), YOLOv8n C2 No-HSV mencapai Val mAP@50-95 sebesar 89,1\% (+19,8 poin dari A0\_raw 69,3\%) dan mAP@50 93,1\% pada 78,4 FPS, mengungguli SSD MobileNetV3-Large dari sisi kecepatan maupun ukuran bobot (6,16 MB vs 8,82 MB).
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig4a_dl_loso.png}
-\caption{Perbandingan Macro-F1 5-Fold vs LOSO MobileNetV2 pada Skenario B, C1, dan C2.}
+\caption{Perbandingan Macro-F1 5-Fold vs LOSO MobileNetV2 pada Skenario B, C1, dan C2. Nilai 5-Fold pada diagram batang merupakan Macro-F1 \textit{Out-of-Fold} (OOF) gabungan ($N=127$), sedangkan Tabel~\ref{tab:result} dan~\ref{tab:gap} menyajikan rerata $\pm$ simpangan baku lintas 5 fold.}
 \label{fig:dl_loso}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig4d_gradcam_ok.png}
 \caption{Contoh prediksi benar MobileNetV2 C2 beserta peta atensi Grad-CAM (\texttt{LEAF\_003}, \texttt{LEAF\_046}, \texttt{LEAF\_099}).}
 \label{fig:dl_gradcam_ok}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig5_yolo_curves.png}
 \caption{Kurva pelatihan YOLOv8n C2 No-HSV selama 15 epoch: (a) Val mAP@50 dan mAP@50-95 serta (b) Train vs Validation Loss.}
 \label{fig:yolo_curves}
 \end{figure}
 
-\begin{figure*}[t]
+\begin{figure*}[tbp]
 \centering
-\includegraphics[width=0.90\textwidth]{figures/fig4b_dl_curves.png}
+\includegraphics[width=0.82\textwidth]{figures/fig4b_dl_curves.png}
 \caption{Kurva akurasi dan loss pelatihan MobileNetV2 untuk fold tersimpan (B fold 1, C1 fold 1, C2 fold 4) dengan garis batas awal Tahap 2.}
 \label{fig:dl_curves}
 \end{figure*}
 
-\begin{figure*}[t]
+\begin{figure*}[tbp]
 \centering
-\includegraphics[width=0.86\textwidth]{figures/fig4c_gradcam_comp.png}
+\includegraphics[width=0.80\textwidth]{figures/fig4c_gradcam_comp.png}
 \caption{Perbandingan visual peta atensi Grad-CAM MobileNetV2 pada Skenario B, C1, dan C2 untuk kelas Sehat, Menguning, dan Kering.}
 \label{fig:dl_gradcam}
 \end{figure*}
@@ -283,41 +292,41 @@ Pengaruh tahap praproses PCD dievaluasi melalui selisih metrik F1:
 \Delta F1 = F1_{\mathrm{PCD+Model}} - F1_{\mathrm{Raw+Model}}.
 \label{eq:deltaf1}
 \end{equation}
-Pada validasi 5-Fold acak baseline default, uji McNemar eksak menunjukkan PCD tidak menaikkan akurasi secara signifikan dibanding \texttt{A0\_raw} (RF $\Delta F1 = -1{,}60$, $p = 0{,}754$; SVM $p = 0{,}267$; KNN $p_{\mathrm{Holm}} = 0{,}0027$ dengan A0 lebih unggul). Namun pada uji lintas sesi LOSO (Gambar~\ref{fig:loso_ml}), tanpa isolasi ROI seluruh model ML klasik runtuh total di bawah baseline mayoritas 45,2\%/47,1\% (A0: 15,9--34,7\%; C1 tanpa topeng: 12,6--31,4\%), sedangkan Skenario A (PCD + topeng ROI) melonjak hingga 62,9--100,0\% ($p_{\mathrm{Holm}} \le 10^{-15}$ pada 6/6 pasangan uji). Karena C1 memuat Gamma, Bilateral, dan CLAHE tanpa topeng dan tidak lebih baik daripada A0, terbukti secara empiris bahwa \textbf{isolasi masking ROI adalah faktor penentu utama ketahanan lintas sesi}. Pola serupa terjadi pada MobileNetV2: B dan C1 jatuh pada LOSO akibat ketergantungan latar, sedangkan C2 Masked menekan keruntuhan tersebut walau masih di bawah RF karena keterbatasan ukuran sampel ($N = 127$).
+Pada validasi 5-Fold acak baseline default, uji McNemar eksak menunjukkan PCD tidak menaikkan akurasi secara signifikan dibanding \texttt{A0\_raw} (RF $\Delta F1 = -1{,}60$, $p = 0{,}754$; SVM $p = 0{,}267$; KNN $p_{\mathrm{Holm}} = 0{,}0027$ dengan A0 lebih unggul). Namun pada uji lintas sesi LOSO (Gambar~\ref{fig:loso_ml}), tanpa isolasi ROI seluruh model ML klasik runtuh total di bawah baseline mayoritas 45,2\%/47,1\% (A0: 15,9--34,7\%; A1 tanpa topeng: 12,6--31,4\%), sedangkan Skenario A (PCD + topeng ROI, Tuned) melonjak hingga 62,5--100,0\% ($p_{\mathrm{Holm}} \le 10^{-15}$ pada 6/6 pasangan uji). Karena A1 memuat Gamma, Bilateral, dan CLAHE tanpa topeng dan tidak lebih baik daripada A0, terbukti secara empiris bahwa \textbf{isolasi masking ROI adalah faktor penentu utama ketahanan lintas sesi}. Pola serupa terjadi pada MobileNetV2: B dan C1 jatuh pada LOSO akibat ketergantungan latar, sedangkan C2 Masked menekan keruntuhan tersebut walau masih di bawah RF karena keterbatasan ukuran sampel ($N = 127$).
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig6_loso_ml.png}
-\caption{Ketahanan lintas sesi (LOSO) Classical ML: A0 (mentah), C1 (PCD tanpa topeng), dan A (PCD + topeng ROI) terhadap baseline mayoritas.}
+\caption{Ketahanan lintas sesi (LOSO) Classical ML: A0 (mentah), A1 (PCD tanpa topeng), dan A (PCD + topeng ROI, Tuned) terhadap baseline mayoritas.}
 \label{fig:loso_ml}
 \end{figure}
 
 \subsection{Analisis Keberhasilan dan Kegagalan}
 Seluruh paradigma model memisahkan kelas \textbf{Sehat} dengan sangat baik (41/41 benar pada RF Tuned). Empat akar kegagalan utama yang teridentifikasi (Gambar~\ref{fig:err_rf}--\ref{fig:err_dl}) adalah:
 \begin{enumerate}[leftmargin=*]
-    \item \textbf{Ambiguitas Zona Transisi Menguning--Kering (ML):} Seluruh 9/127 galat RF Tuned terjadi pada Sesi 1 di perbatasan Menguning dan Kering (\texttt{LEAF\_094, 098, 097, 101} aktual Kering terprediksi Menguning; \texttt{LEAF\_069, 057} aktual Menguning terprediksi Kering) karena perataan fitur global menyamarkan bercak nekrosis lokal.
-    \item \textbf{Over-sensitivitas Bercak Lokal \& Komplementaritas ML--DL:} Pada MobileNetV2 C2, 15/127 galat didominasi fokus Grad-CAM pada bercak cokelat kecil (\texttt{LEAF\_072, 065, 052, 062}). Audit irisan galat RF baseline (11 galat) vs MobileNetV2 C2 (15 galat) menemukan irisan hanya \textbf{2/127 citra} (\texttt{LEAF\_097\_orig} dan \texttt{LEAF\_098\_orig}): 9 dari 11 galat ML dikoreksi DL dan 13 dari 15 galat DL dikoreksi ML, mendasari arsitektur konsensus multi-model.
+    \item \textbf{Ambiguitas Zona Transisi Menguning--Kering (ML):} Mayoritas galat RF Tuned (8/9 pada Sesi 1) terjadi di perbatasan zona transisi Menguning dan Kering (\texttt{LEAF\_094, 097, 098, 101, 115} aktual Kering terprediksi Menguning; \texttt{LEAF\_057, 069, 073} aktual Menguning terprediksi Kering) karena perataan fitur global menyamarkan bercak nekrosis lokal, sedangkan 1/9 galat merupakan sampel aktual Menguning (\texttt{LEAF\_074}) yang terprediksi Sehat akibat dominasi rona hijau kekuningan.
+    \item \textbf{Over-sensitivitas Bercak Lokal \& Komplementaritas ML--DL:} Pada MobileNetV2 C2, 15/127 galat didominasi fokus Grad-CAM pada bercak cokelat kecil (\texttt{LEAF\_072, 065, 052, 062}). Audit irisan galat RF Tuned (9 galat) vs MobileNetV2 C2 (15 galat) menemukan irisan hanya \textbf{2/127 citra} (\texttt{LEAF\_097\_orig} dan \texttt{LEAF\_098\_orig}; identik dengan irisan pada RF baseline 11 galat): 7 dari 9 galat RF Tuned dikoreksi DL C2 dan 13 dari 15 galat DL C2 dikoreksi RF Tuned, mendasari arsitektur konsensus multi-model.
     \item \textbf{Pergeseran Skala Bounding Box SSD:} Kotak deteksi SSD MobileNetV3 pada \texttt{A0\_raw} tampak longgar (confidence Menguning 61,8\%; Val Loss stagnan 2,426 sejak Epoch 6).
     \item \textbf{Bayangan Lipatan Daun Kering:} Lipatan tajam menimbulkan sedikit False Negative pada mask Dual Otsu (\texttt{LEAF\_093}, IoU 0,941).
 \end{enumerate}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig7a_err_rf.png}
-\caption{Galeri prediksi benar vs salah Random Forest Tuned (118/127 benar; seluruh galat di zona transisi Menguning--Kering Sesi 1).}
+\caption{Galeri prediksi benar vs salah Random Forest Tuned (118/127 benar; seluruh 9 galat pada Sesi 1, didominasi 8/9 di zona transisi Menguning--Kering serta 1/9 \texttt{LEAF\_074} Menguning$\rightarrow$Sehat).}
 \label{fig:err_rf}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig7c_err_ssd.png}
 \caption{Preview deteksi SSD MobileNetV3-Large pada citra mentah A0 (kotak pembatas cenderung longgar).}
 \label{fig:err_ssd}
 \end{figure}
 
-\begin{figure*}[t]
+\begin{figure*}[tbp]
 \centering
-\includegraphics[width=0.90\textwidth]{figures/fig7b_err_dl.png}
+\includegraphics[width=0.82\textwidth]{figures/fig7b_err_dl.png}
 \caption{Seluruh 15 galat MobileNetV2 C2 beserta peta atensi Grad-CAM (irisan 2/127 bersama ML klasik pada \texttt{LEAF\_097} dan \texttt{LEAF\_098}).}
 \label{fig:err_dl}
 \end{figure*}
@@ -326,7 +335,7 @@ Seluruh paradigma model memisahkan kelas \textbf{Sehat} dengan sangat baik (41/4
 Pada CPU tanpa GPU, pelatihan penuh 619 citra berlangsung sub-detik (KNN 2,96 ms; SVM 35,02 ms; RF 932,26 ms) dengan bobot RF hanya \textbf{1,02 MB}. Latensi inferensi end-to-end RF sebesar \textbf{341,98 ms (2,92 FPS)} (PCD 211,7 ms + 28 fitur 82,5 ms + prediksi 47,8 ms) sangat layak untuk perangkat standar (laptop/Raspberry Pi) pada inspeksi foto berkala. Pada GPU, MobileNetV2 berbobot \textbf{22,64 MB} (73,5--151,6 ms, GPU L4), sedangkan YOLOv8n berbobot \textbf{6,16 MB} pada \textbf{12,75 ms (78,4 FPS, GPU T4)} sehingga paling prospektif untuk deployment mobile/edge real-time setelah kuantisasi (TFLite/ONNX) dan pelengkapan evaluasi 5-Fold/LOSO.
 
 \subsection{Hasil Statistika Inferensi: Penentuan Model Terbaik}
-Pada Lapis 1 (5-Fold, $N = 127$), uji Cochran's Q menghasilkan $p = 0{,}0159$, tetapi tidak ada satu pun dari 15 pasangan uji McNemar terkoreksi Holm yang signifikan ($p_{\mathrm{Holm}} \ge 0{,}191$). Pada Lapis 2 (regresi logistik GEE), efek Model ($p = 0{,}085$) dan kovariat pencahayaan \texttt{gamma\_used} ($p = 0{,}124$) tidak signifikan; hanya efek Sesi yang signifikan ($p = 0{,}0008$), dengan interaksi Model $\times$ Sesi signifikan pada ANCOVA linear ($p = 0{,}0113$). Pada Lapis 3 (LOSO pooled), pipeline A (RF 88,2\%; SVM 82,7\%; KNN 73,2\%) signifikan lebih baik daripada A0 dan C1 pada seluruh 6 pasangan uji ($p_{\mathrm{Holm}} \le 10^{-15}$) dan satu-satunya yang melampaui baseline mayoritas. Dengan demikian, \textbf{Random Forest Tuned (PCD v2)} ditetapkan sebagai model klasifikasi foto tunggal terbaik di CPU.
+Pada Lapis 1 (5-Fold, $N = 127$), uji Cochran's Q menghasilkan $p = 0{,}0159$, tetapi tidak ada satu pun dari 15 pasangan uji McNemar terkoreksi Holm yang signifikan ($p_{\mathrm{Holm}} \ge 0{,}191$). Pada Lapis 2 (regresi logistik GEE), efek Model ($p = 0{,}085$) dan kovariat pencahayaan \texttt{gamma\_used} ($p = 0{,}124$) tidak signifikan; hanya efek Sesi yang signifikan ($p = 0{,}0008$), dengan interaksi Model $\times$ Sesi signifikan pada ANCOVA linear ($p = 0{,}0113$). Pada Lapis 3 (LOSO pooled), pipeline A (akurasi LOSO pooled $N=127$: RF 88,2\%; SVM 82,7\%; KNN 73,2\%) signifikan lebih baik daripada A0 dan A1 (PCD tanpa topeng) pada seluruh 6 pasangan uji ($p_{\mathrm{Holm}} \le 10^{-15}$) dan satu-satunya yang melampaui baseline mayoritas. Dengan demikian, \textbf{Random Forest Tuned (PCD v2)} ditetapkan sebagai model klasifikasi foto tunggal terbaik di CPU.
 
 \subsection{Analisis Overfitting}
 Overfitting klasik pada MobileNetV2 terlihat jelas setelah pembukaan 30 layer teratas pada Tahap 2 (Gambar~\ref{fig:dl_curves}), dipicu rasio parameter terhadap jumlah daun unik ($\sim$2,26 juta vs 127 daun) dan ukuran validasi kecil ($\sim$25--26 foto/fold). Namun overfitting paling merugikan terjadi terhadap domain sesi (Tabel~\ref{tab:gap}): kesenjangan 5-Fold ke LOSO terkecil ada pada \textbf{Random Forest Tuned (0,86 poin)} dan terbesar pada \textbf{MobileNetV2 C1 (57,80 poin)}.
@@ -351,9 +360,9 @@ C1: MobileNetV2 (Unmasked) & 95,72 & 37,92 & 57,80\\
 \end{table}
 
 \section{Demo / Prototipe Sistem}
-\begin{figure*}[t]
+\begin{figure*}[tbp]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig8a_demo_dashboard.png}
+\includegraphics[width=0.84\textwidth]{figures/fig8a_demo_dashboard.png}
 \caption{Dashboard Eksekutif 5 Panel pada uji eksternal Sesi 3: contoh lolos QC (atas, \texttt{IMG\_20261125\_103746}) dan deteksi otomatis alarm QC GAGAL (bawah, \texttt{IMG\_20261125\_103708} dengan 41\% tepi tersentuh mask).}
 \label{fig:demo_panel}
 \end{figure*}
@@ -379,14 +388,14 @@ YOLOv8n (C2 No-HSV) & 8/9 & 88,9\% & 56--98\% & 88,6\% & 100/100/66,7\\
 \end{tabular}}
 \end{table}
 
-\begin{figure}[H]
+\FloatBarrier
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig8b_sesi3_cm.png}
 \caption{Confusion Matrix 4 model pada uji lapangan eksternal Sesi 3 ($N = 9$ foto baru).}
 \label{fig:demo_cm}
 \end{figure}
 
-\FloatBarrier
 \section{Pembagian Kontribusi Anggota}
 Seluruh anggota terlibat aktif sejak tahap awal hingga penyelesaian proyek secara kolaboratif: (1) akuisisi data primer bersama di kawasan FILKOM UB pada Sesi 1--3 beserta dokumentasi foto/video lapangan (Nadhif Rif'at 48 foto, Nadhif Adita 46 foto, Muzhaffar Ammar 33 foto); (2) verifikasi silang pelabelan kelas dan analisis hasil eksperimen; (3) penyusunan bersama materi presentasi (PPT Progress 1--3 dan PPT Final) serta penulisan, penyuntingan, dan kompilasi laporan akhir LaTeX; serta (4) diskusi teknis berkala dan transfer ilmu antarmember sehingga setiap anggota memahami alur sistem \textit{end-to-end} dari PCD, ML klasik, Deep Learning, hingga prototipe demo (Tabel~\ref{tab:contribution}).
 
@@ -395,7 +404,7 @@ Seluruh anggota terlibat aktif sejak tahap awal hingga penyelesaian proyek secar
 \caption{Kontribusi spesifik dan kolaboratif anggota kelompok.}
 \label{tab:contribution}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{p{2.5cm}p{5.3cm}}
+\begin{tabular}{p{3.1cm}p{4.7cm}}
 \toprule
 Anggota & Kontribusi Utama \& Kolaborasi\\
 \midrule
