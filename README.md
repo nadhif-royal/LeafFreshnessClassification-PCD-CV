@@ -1,12 +1,12 @@
 # Campus Leaf Freshness Classification: Integrating Digital Image Processing, Classical Machine Learning, and Deep Learning
 
-[[https://img.shields.io/badge/Python-3.10%2B-blue](https://img.shields.io/badge/Python-3.10%2B-blue)]
-[[https://img.shields.io/badge/OpenCV-Computer%20Vision-green](https://img.shields.io/badge/OpenCV-Computer%20Vision-green)]
-[[https://img.shields.io/badge/Scikit--Learn-Machine%20Learning-orange](https://img.shields.io/badge/Scikit--Learn-Machine%20Learning-orange)]
-[[https://img.shields.io/badge/TensorFlow%20%2F%20PyTorch-Deep%20Learning-red](https://img.shields.io/badge/TensorFlow%20%2F%20PyTorch-Deep%20Learning-red)]
-[[https://img.shields.io/badge/Ultralytics-YOLOv8n-purple](https://img.shields.io/badge/Ultralytics-YOLOv8n-purple)]
-[[https://img.shields.io/badge/Status-Completed%20(100%25](https://img.shields.io/badge/Status-Completed%20(100%25)]-brightgreen)
-[[https://img.shields.io/badge/License-MIT-lightgrey](https://img.shields.io/badge/License-MIT-lightgrey)]
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-green)
+![Scikit-Learn](https://img.shields.io/badge/Scikit%20Learn-Machine%20Learning-orange)
+![Deep Learning](https://img.shields.io/badge/TensorFlow%20%2F%20PyTorch-Deep%20Learning-red)
+![YOLOv8n](https://img.shields.io/badge/Ultralytics-YOLOv8n-purple)
+![Status](https://img.shields.io/badge/Status-Completed%20%28100%25%29-brightgreen)
+![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
 ## Overview
 
